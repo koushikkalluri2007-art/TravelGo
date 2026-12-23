@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+{% block title %}TravelGo — Book Buses, Trains, Flights & Hotels{% endblock %}
+
+{% block content %}
+<section class="hero hero-slideshow" aria-label="Featured tourist destinations">
+  <div class="hero-slides" id="hero-slides" aria-hidden="true">
+    <div class="hero-slide active" style="background-image: url('{{ url_for('static', filename='images/taj-mahal.jpg') }}');" data-label="Taj Mahal, Agra" data-sub="Golden sunrise over India's iconic marble wonder"></div>
+    <div class="hero-slide" style="background-image: url('{{ url_for('static', filename='images/jaipur.jpg') }}');" data-label="Hawa Mahal, Jaipur" data-sub="The vibrant Pink City &amp; royal heritage palaces"></div>
+    <div class="hero-slide" style="background-image: url('{{ url_for('static', filename='images/goa.jpg') }}');" data-label="Palolem Beach, Goa" data-sub="Sun-kissed coastline, turquoise waves &amp; beach resorts"></div>
+    <div class="hero-slide" style="background-image: url('{{ url_for('static', filename='images/kerala.jpg') }}');" data-label="Alleppey Backwaters, Kerala" data-sub="Serene palm-lined lagoons &amp; traditional houseboats"></div>
+    <div class="hero-slide" style="background-image: url('{{ url_for('static', filename='images/ladakh.jpg') }}');" data-label="Pangong Lake, Ladakh" data-sub="Crystal alpine waters beneath Himalayan peaks"></div>
+  </div>
+  <div class="hero-overlay" aria-hidden="true"></div>
+
+  <div class="container hero-inner">
+    <div class="hero-top-row">
+      <div class="hero-copy">
+        <span class="eyebrow">All-in-One Cloud Travel Platform</span>
+        <h1>Book buses, trains, flights &amp; hotels in one place.</h1>
+        <p>
+          Skip juggling multiple websites. Pick bus seats live, filter luxury or budget hotels,
+          and get instant booking &amp; cancellation email alerts.
+        </p>
+      </div>
+
+      <div class="slide-caption" id="slide-caption" aria-live="polite">
+        <span class="slide-pin" aria-hidden="true">📍</span>
+        <div>
+          <strong id="slide-label">Taj Mahal, Agra</strong>
+          <span id="slide-sub">Golden sunrise over India's iconic marble wonder</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="search-card">
+      <div class="mode-tabs" role="tablist" aria-label="Travel mode">
+        <button type="button" class="mode-tab active" data-mode="bus" role="tab" aria-selected="true">🚌 Buses</button>
+        <button type="button" class="mode-tab" data-mode="train" role="tab" aria-selected="false">🚆 Trains</button>
+        <button type="button" class="mode-tab" data-mode="flight" role="tab" aria-selected="false">✈️ Flights</button>
+        <button type="button" class="mode-tab" data-mode="hotel" role="tab" aria-selected="false">🏨 Hotels</button>
+      </div>
+
+      <form action="{{ url_for('search') }}" method="GET" class="search-form" id="home-search-form">
+        <input type="hidden" name="mode" id="search-mode-input" value="bus">
+
+        <div class="form-row transport-fields">
+          <div class="field">
+            <label for="origin">From</label>
+            <input type="text" id="origin" name="origin" list="city-list" placeholder="e.g. Bengaluru">
+          </div>
+          <div class="field">
+            <label for="destination">To</label>
+            <input type="text" id="destination" name="destination" list="city-list" placeholder="e.g. Hyderabad">
+          </div>
+          <div class="field">
+            <label for="travel_date">Travel Date</label>
+            <input type="date" id="travel_date" name="travel_date" value="{{ today_str }}" min="{{ today_str }}">
+          </div>
+          <div class="field field-sm">
+            <label for="passengers">Travellers</label>
+            <select id="passengers" name="passengers">
+              {% for n in range(1, 7) %}
+                <option value="{{ n }}">{{ n }} {% if n == 1 %}Guest{% else %}Guests{% endif %}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field field-btn">
+            <button type="submit" class="btn btn-primary btn-lg btn-block">Search</button>
+          </div>
+        </div>
+
+        <div class="form-row hotel-fields hidden">
+          <div class="field">
+            <label for="city">City or Area</label>
+            <input type="text" id="city" name="city" list="city-list" placeholder="e.g. Goa, Jaipur, Mumbai">
+          </div>
+          <div class="field">
+            <label for="category">Hotel Tier</label>
+            <select id="category" name="category">
+              <option value="All">All Hotels</option>
+              <option value="Luxury">Luxury (4–5 Star)</option>
+              <option value="Budget">Budget Friendly</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="hotel_checkin">Check-in</label>
+            <input type="date" id="hotel_checkin" name="travel_date" value="{{ today_str }}" min="{{ today_str }}" disabled>
+          </div>
+          <div class="field">
+            <label for="check_out">Check-out</label>
+            <input type="date" id="check_out" name="check_out" value="{{ tomorrow_str }}" min="{{ tomorrow_str }}" disabled>
+          </div>
+          <div class="field field-btn">
+            <button type="submit" class="btn btn-primary btn-lg btn-block">Find Hotels</button>
+          </div>
+        </div>
+
+        <datalist id="city-list">
+          {% for c in cities %}
+            <option value="{{ c }}"></option>
+          {% endfor %}
+        </datalist>
+      </form>
+    </div>
+
+    <div class="hero-bottom-bar">
+      <div class="quick-stats">
+        <a href="{{ url_for('search', mode='bus') }}" class="stat-pill"><strong>{{ stats.buses }}</strong> Bus Routes</a>
+        <a href="{{ url_for('search', mode='train') }}" class="stat-pill"><strong>{{ stats.trains }}</strong> Express Trains</a>
+        <a href="{{ url_for('search', mode='flight') }}" class="stat-pill"><strong>{{ stats.flights }}</strong> Non-stop Flights</a>
+        <a href="{{ url_for('search', mode='hotel') }}" class="stat-pill"><strong>{{ stats.hotels }}</strong> Luxury &amp; Budget Stays</a>
+      </div>
+
+      <div class="slide-controls" aria-label="Choose destination background">
+        <button type="button" class="slide-arrow" id="slide-prev" aria-label="Previous destination">‹</button>
+        <div class="slide-dots" id="slide-dots">
+          <button type="button" class="slide-dot active" data-index="0" aria-label="Show Taj Mahal, Agra"></button>
+          <button type="button" class="slide-dot" data-index="1" aria-label="Show Hawa Mahal, Jaipur"></button>
+          <button type="button" class="slide-dot" data-index="2" aria-label="Show Palolem Beach, Goa"></button>
+          <button type="button" class="slide-dot" data-index="3" aria-label="Show Alleppey Backwaters, Kerala"></button>
+          <button type="button" class="slide-dot" data-index="4" aria-label="Show Pangong Lake, Ladakh"></button>
+        </div>
+        <button type="button" class="slide-arrow" id="slide-next" aria-label="Next destination">›</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <h2>Featured Stays</h2>
+        <p>Filter effortlessly between 5-star luxury resorts and high-value budget hotels.</p>
+      </div>
+      <div class="inline-actions">
+        <a href="{{ url_for('search', mode='hotel', category='Luxury') }}" class="btn btn-outline btn-sm">Luxury Hotels</a>
+        <a href="{{ url_for('search', mode='hotel', category='Budget') }}" class="btn btn-outline btn-sm">Budget Hotels</a>
+      </div>
+    </div>
+
+    <div class="hotel-grid">
+      {% for hotel in featured_hotels %}
+        <article class="card hotel-card">
+          <div class="hotel-banner banner-{{ hotel.accent }}">
+            <span class="tier-badge tier-{{ hotel.category|lower }}">{{ hotel.category }}</span>
+            <span class="rating-chip">★ {{ hotel.rating }}</span>
+          </div>
+          <div class="card-body">
+            <h3>{{ hotel.name }}</h3>
+            <p class="muted">{{ hotel.city }} · {{ hotel.neighborhood }}</p>
+            <div class="chip-row">
+              {% for am in hotel.amenities[:3] %}
+                <span class="chip">{{ am }}</span>
+              {% endfor %}
+            </div>
+            <div class="card-footer">
+              <div>
+                <span class="price">{{ currency }}{{ "{:,.0f}".format(hotel.price) }}</span>
+                <span class="muted small">/ night</span>
+              </div>
+              <a href="{{ url_for('confirm_booking', item_id=hotel.id, travel_date=today_str, check_out=tomorrow_str, passengers=2) }}" class="btn btn-primary btn-sm">Book Stay</a>
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section section-alt">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <h2>Cloud Architecture Behind TravelGo</h2>
+        <p>Engineered for scalability, real-time notifications, and secure AWS access.</p>
+      </div>
+    </div>
+
+    <div class="feature-grid">
+      <div class="card feature-card">
+        <div class="feature-icon">🖥️</div>
+        <h3>Amazon EC2</h3>
+        <p>Runs the Flask application behind Gunicorn and Nginx, serving travellers through a public URL.</p>
+      </div>
+      <div class="card feature-card">
+        <div class="feature-icon">🗄️</div>
+        <h3>Amazon DynamoDB</h3>
+        <p>NoSQL tables for <code>Users</code> and <code>Bookings</code> deliver fast lookups and durable booking history.</p>
+      </div>
+      <div class="card feature-card">
+        <div class="feature-icon">✉️</div>
+        <h3>Amazon SNS</h3>
+        <p>Dispatches real-time email alerts the moment a booking is confirmed or cancelled.</p>
+      </div>
+      <div class="card feature-card">
+        <div class="feature-icon">🔐</div>
+        <h3>AWS IAM Role</h3>
+        <p>Least-privilege role attached to EC2 removes hardcoded keys and protects cloud data.</p>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

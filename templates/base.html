@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}TravelGo — Cloud-Based Travel Booking Platform{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="{{ url_for('index') }}" class="brand">
+        <span class="brand-icon" aria-hidden="true">✈</span>
+        <span>Travel<span class="brand-accent">Go</span></span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="{{ url_for('search', mode='bus') }}" class="nav-link {% if request.args.get('mode') == 'bus' and request.endpoint == 'search' %}active{% endif %}">Buses</a>
+        <a href="{{ url_for('search', mode='train') }}" class="nav-link {% if request.args.get('mode') == 'train' and request.endpoint == 'search' %}active{% endif %}">Trains</a>
+        <a href="{{ url_for('search', mode='flight') }}" class="nav-link {% if request.args.get('mode') == 'flight' and request.endpoint == 'search' %}active{% endif %}">Flights</a>
+        <a href="{{ url_for('search', mode='hotel') }}" class="nav-link {% if request.args.get('mode') == 'hotel' and request.endpoint == 'search' %}active{% endif %}">Hotels</a>
+        {% if current_user %}
+          <a href="{{ url_for('history') }}" class="nav-link {% if request.endpoint == 'history' %}active{% endif %}">My Bookings</a>
+        {% endif %}
+      </nav>
+
+      <div class="nav-auth">
+        {% if current_user %}
+          <span class="user-pill" title="{{ current_user.email }}">
+            <span class="user-avatar">{{ current_user.name[0]|upper }}</span>
+            <span class="user-name">{{ current_user.name.split()[0] }}</span>
+          </span>
+          <form action="{{ url_for('logout') }}" method="POST" class="inline-form">
+            <button type="submit" class="btn btn-outline btn-sm">Log out</button>
+          </form>
+        {% else %}
+          <a href="{{ url_for('login') }}" class="btn btn-ghost btn-sm">Log in</a>
+          <a href="{{ url_for('register') }}" class="btn btn-primary btn-sm">Sign up</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="container flash-stack" role="status" aria-live="polite">
+        {% for category, message in messages %}
+          <div class="flash flash-{{ category }}">
+            <span>{{ message }}</span>
+            <button type="button" class="flash-close" aria-label="Dismiss notification">&times;</button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>
+        <div class="brand footer-brand">
+          <span class="brand-icon">✈</span>
+          <span>Travel<span class="brand-accent">Go</span></span>
+        </div>
+        <p class="footer-copy">
+          Unified cloud travel booking platform for buses, trains, flights, and hotels.
+        </p>
+      </div>
+      <div class="footer-meta">
+        <div class="cloud-badge {% if use_aws %}cloud-aws{% else %}cloud-local{% endif %}">
+          <span class="status-dot"></span>
+          {% if use_aws %}
+            AWS Live · DynamoDB + SNS ({{ aws_region }})
+          {% else %}
+            Local Demo Mode · Ready for AWS EC2 / DynamoDB / SNS
+          {% endif %}
+        </div>
+        <p class="footer-sub">Powered by Flask · Amazon EC2 · DynamoDB · SNS · IAM</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

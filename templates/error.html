@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} — TravelGo{% endblock %}
+
+{% block content %}
+<section class="auth-section">
+  <div class="card auth-card text-center">
+    <div class="error-code">{{ code }}</div>
+    <h1>{{ title }}</h1>
+    <p class="muted">{{ message }}</p>
+    <div class="mt-2">
+      <a href="{{ url_for('index') }}" class="btn btn-primary">Back to Home</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

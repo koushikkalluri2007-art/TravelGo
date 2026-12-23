@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+{% set mode_labels = {'bus': 'Buses', 'train': 'Trains', 'flight': 'Flights', 'hotel': 'Hotels'} %}
+{% block title %}Search {{ mode_labels[mode] }} — TravelGo{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div class="container">
+    <div class="mode-switch">
+      {% for m, label in [('bus', '🚌 Buses'), ('train', '🚆 Trains'), ('flight', '✈️ Flights'), ('hotel', '🏨 Hotels')] %}
+        <a href="{{ url_for('search', mode=m) }}" class="pill-tab {% if mode == m %}active{% endif %}">{{ label }}</a>
+      {% endfor %}
+    </div>
+
+    <form action="{{ url_for('search') }}" method="GET" class="inline-search card">
+      <input type="hidden" name="mode" value="{{ mode }}">
+
+      {% if mode == 'hotel' %}
+        <div class="field">
+          <label for="s-city">City or Area</label>
+          <input type="text" id="s-city" name="city" list="city-list-s" value="{{ city }}" placeholder="All cities">
+        </div>
+        <div class="field">
+          <label for="s-category">Hotel Tier</label>
+          <select id="s-category" name="category">
+            <option value="All" {% if category == 'All' %}selected{% endif %}>All Hotels</option>
+            <option value="Luxury" {% if category == 'Luxury' %}selected{% endif %}>Luxury</option>
+            <option value="Budget" {% if category == 'Budget' %}selected{% endif %}>Budget</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="s-checkin">Check-in</label>
+          <input type="date" id="s-checkin" name="travel_date" value="{{ travel_date }}" min="{{ today_str }}">
+        </div>
+        <div class="field">
+          <label for="s-checkout">Check-out</label>
+          <input type="date" id="s-checkout" name="check_out" value="{{ check_out }}" min="{{ tomorrow_str }}">
+        </div>
+      {% else %}
+        <div class="field">
+          <label for="s-origin">From</label>
+          <input type="text" id="s-origin" name="origin" list="city-list-s" value="{{ origin }}" placeholder="Any origin">
+        </div>
+        <div class="field">
+          <label for="s-dest">To</label>
+          <input type="text" id="s-dest" name="destination" list="city-list-s" value="{{ destination }}" placeholder="Any destination">
+        </div>
+        <div class="field">
+          <label for="s-date">Travel Date</label>
+          <input type="date" id="s-date" name="travel_date" value="{{ travel_date }}" min="{{ today_str }}">
+        </div>
+        <div class="field field-sm">
+          <label for="s-pax">Guests</label>
+          <select id="s-pax" name="passengers">
+            {% for n in range(1, 7) %}
+              <option value="{{ n }}" {% if passengers == n %}selected{% endif %}>{{ n }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      {% endif %}
+
+      <div class="field field-sm">
+        <label for="s-sort">Sort</label>
+        <select id="s-sort" name="sort">
+          <option value="recommended" {% if sort_by == 'recommended' %}selected{% endif %}>Recommended</option>
+          <option value="price_asc" {% if sort_by == 'price_asc' %}selected{% endif %}>Price: Low → High</option>
+          <option value="price_desc" {% if sort_by == 'price_desc' %}selected{% endif %}>Price: High → Low</option>
+          <option value="rating" {% if sort_by == 'rating' %}selected{% endif %}>Top Rated</option>
+        </select>
+      </div>
+
+      <div class="field field-btn">
+        <button type="submit" class="btn btn-primary btn-block">Update</button>
+      </div>
+
+      <datalist id="city-list-s">
+        {% for c in cities %}
+          <option value="{{ c }}"></option>
+        {% endfor %}
+      </datalist>
+    </form>
+  </div>
+</section>
+
+<section class="section section-compact">
+  <div class="container">
+    <div class="results-bar">
+      <div>
+        <h2>{{ results|length }} {{ mode_labels[mode]|lower }} found</h2>
+        {% if mode == 'hotel' and (city or category != 'All') %}
+          <p class="muted small">
+            Showing {{ category }} stays{% if city %} in {{ city }}{% endif %}
+          </p>
+        {% elif origin or destination %}
+          <p class="muted small">
+            {{ origin or 'Any city' }} → {{ destination or 'Any city' }} · {{ travel_date }}
+          </p>
+        {% endif %}
+      </div>
+
+      {% if mode == 'hotel' %}
+        <div class="filter-pills">
+          {% for tier in ['All', 'Luxury', 'Budget'] %}
+            <a href="{{ url_for('search', mode='hotel', city=city, category=tier, travel_date=travel_date, check_out=check_out, sort=sort_by) }}"
+               class="filter-pill {% if category|lower == tier|lower %}active{% endif %}">
+              {% if tier == 'Luxury' %}✨ {% elif tier == 'Budget' %}💰 {% endif %}{{ tier }}
+            </a>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+
+    {% if not results %}
+      <div class="card empty-state">
+        <div class="empty-icon">🔍</div>
+        <h3>No matching {{ mode_labels[mode]|lower }} found</h3>
+        <p class="muted">Try clearing your city filter or exploring all available options.</p>
+        <a href="{{ url_for('search', mode=mode) }}" class="btn btn-primary btn-sm mt-1">Show All {{ mode_labels[mode] }}</a>
+      </div>
+    {% elif mode == 'hotel' %}
+      <div class="hotel-grid">
+        {% for hotel in results %}
+          <article class="card hotel-card">
+            <div class="hotel-banner banner-{{ hotel.accent }}">
+              <span class="tier-badge tier-{{ hotel.category|lower }}">{{ hotel.category }}</span>
+              <span class="rating-chip">★ {{ hotel.rating }}</span>
+            </div>
+            <div class="card-body">
+              <div class="stars-row">{{ '★' * hotel.stars }}</div>
+              <h3>{{ hotel.name }}</h3>
+              <p class="muted">{{ hotel.city }} · {{ hotel.neighborhood }}</p>
+              <div class="chip-row">
+                {% for am in hotel.amenities %}
+                  <span class="chip">{{ am }}</span>
+                {% endfor %}
+              </div>
+              <div class="card-footer">
+                <div>
+                  <span class="price">{{ currency }}{{ "{:,.0f}".format(hotel.price) }}</span>
+                  <span class="muted small">/ night</span>
+                </div>
+                <a href="{{ url_for('confirm_booking', item_id=hotel.id, travel_date=travel_date, check_out=check_out, passengers=passengers) }}"
+                   class="btn btn-primary btn-sm">Book Hotel</a>
+              </div>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="result-list">
+        {% for item in results %}
+          <article class="card result-card">
+            <div class="result-main">
+              <div class="result-title-row">
+                <h3>{{ item.operator }}</h3>
+                <span class="rating-badge">★ {{ item.rating }}</span>
+              </div>
+              <p class="muted small">{{ item.bus_class if mode == 'bus' else item.travel_class }}</p>
+
+              <div class="route-timeline">
+                <div class="route-point">
+                  <span class="time">{{ item.departure }}</span>
+                  <span class="city">{{ item.origin }}</span>
+                </div>
+                <div class="route-line">
+                  <span class="duration">{{ item.duration }}</span>
+                  <div class="line-track"></div>
+                </div>
+                <div class="route-point">
+                  <span class="time">{{ item.arrival }}</span>
+                  <span class="city">{{ item.destination }}</span>
+                </div>
+              </div>
+
+              <div class="chip-row">
+                {% for am in item.amenities %}
+                  <span class="chip">{{ am }}</span>
+                {% endfor %}
+              </div>
+            </div>
+
+            <div class="result-cta">
+              <div class="price-block">
+                <span class="price">{{ currency }}{{ "{:,.0f}".format(item.price) }}</span>
+                <span class="muted small">per {{ 'seat' if mode == 'bus' else 'person' }}</span>
+              </div>
+              {% if mode == 'bus' %}
+                <a href="{{ url_for('bus_seats', item_id=item.id, travel_date=travel_date) }}" class="btn btn-primary btn-block">Select Seats</a>
+              {% else %}
+                <a href="{{ url_for('confirm_booking', item_id=item.id, travel_date=travel_date, passengers=passengers) }}" class="btn btn-primary btn-block">Book Now</a>
+              {% endif %}
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Booking Summary {{ booking.booking_id }} — TravelGo{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container container-narrow">
+    <div class="card ticket-card">
+      <div class="ticket-header">
+        <div>
+          <span class="eyebrow">Booking Summary</span>
+          <h1>{{ booking.title }}</h1>
+          <p class="ticket-sub">{{ booking.subtitle }}</p>
+        </div>
+        <span class="status-pill status-{{ booking.status|lower }}">{{ booking.status }}</span>
+      </div>
+
+      <div class="ticket-body">
+        <div class="ticket-grid">
+          <div>
+            <span class="muted small">Booking ID</span>
+            <strong class="mono">{{ booking.booking_id }}</strong>
+          </div>
+          <div>
+            <span class="muted small">Service Type</span>
+            <strong>{{ booking.service_type|capitalize }}{% if booking.category %} · {{ booking.category }}{% endif %}</strong>
+          </div>
+          <div>
+            <span class="muted small">Traveller</span>
+            <strong>{{ booking.passenger_name }}</strong>
+          </div>
+          <div>
+            <span class="muted small">Account Email</span>
+            <strong>{{ booking.user_email }}</strong>
+          </div>
+          <div>
+            <span class="muted small">{% if booking.service_type == 'hotel' %}Check-in{% else %}Travel Date{% endif %}</span>
+            <strong>{{ booking.travel_date }}</strong>
+          </div>
+          {% if booking.service_type == 'hotel' %}
+            <div>
+              <span class="muted small">Check-out</span>
+              <strong>{{ booking.check_out }} ({{ booking.nights }} night{{ 's' if booking.nights > 1 else '' }})</strong>
+            </div>
+          {% elif booking.seats %}
+            <div>
+              <span class="muted small">Reserved Seats</span>
+              <strong>{{ booking.seats|join(', ') }}</strong>
+            </div>
+          {% endif %}
+          <div>
+            <span class="muted small">Guests / Passengers</span>
+            <strong>{{ booking.passengers }}</strong>
+          </div>
+          <div>
+            <span class="muted small">Booked On</span>
+            <strong>{{ booking.created_at }}</strong>
+          </div>
+        </div>
+
+        <div class="total-bar mt-2">
+          <span>Total Amount</span>
+          <strong>{{ currency }}{{ "{:,.0f}".format(booking.amount) }}</strong>
+        </div>
+
+        {% if last_alert %}
+          <div class="info-callout {% if last_alert.sent %}callout-success{% else %}callout-warning{% endif %} mt-2">
+            {% if last_alert.sent %}
+              <strong>✉️ Email Alert Sent ({{ last_alert.channel }}):</strong>
+              Confirmation notification queued for <code>{{ booking.user_email }}</code>
+              (Ref: <code>{{ last_alert.message_id }}</code>).
+            {% else %}
+              <strong>Alert Warning:</strong> Could not dispatch SNS notification ({{ last_alert.error }}).
+            {% endif %}
+          </div>
+        {% endif %}
+
+        <div class="ticket-actions mt-2">
+          <a href="{{ url_for('history') }}" class="btn btn-primary">View My Bookings</a>
+          <button type="button" class="btn btn-outline" onclick="window.print()">Print Summary</button>
+          {% if booking.status == 'Confirmed' %}
+            <form action="{{ url_for('cancel_booking', booking_id=booking.booking_id) }}" method="POST" class="inline-form" data-confirm-cancel="{{ booking.booking_id }}">
+              <button type="submit" class="btn btn-danger-outline">Cancel Booking</button>
+            </form>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

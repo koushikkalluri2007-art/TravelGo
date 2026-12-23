@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Select Seats — {{ bus.operator }} — TravelGo{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container">
+    <a href="{{ url_for('search', mode='bus', origin=bus.origin, destination=bus.destination, travel_date=travel_date) }}" class="back-link">← Back to buses</a>
+
+    <div class="booking-layout">
+      <div class="card seat-panel">
+        <div class="panel-head">
+          <div>
+            <h1>Pick your bus seats</h1>
+            <p class="muted">{{ bus.operator }} · {{ bus.origin }} → {{ bus.destination }} · {{ travel_date }}</p>
+          </div>
+          <span class="chip chip-info">{{ bus.bus_class }}</span>
+        </div>
+
+        <div class="seat-legend">
+          <div class="legend-item"><span class="seat-demo available"></span> Available</div>
+          <div class="legend-item"><span class="seat-demo selected"></span> Selected</div>
+          <div class="legend-item"><span class="seat-demo booked"></span> Booked</div>
+        </div>
+
+        <div class="bus-shell" aria-label="Bus seat selection map">
+          <div class="bus-front">
+            <span class="muted small">Front / Entry</span>
+            <span class="driver-badge">🛞 Driver</span>
+          </div>
+
+          <div class="seat-grid" id="seat-grid" data-price="{{ bus.price }}" data-max-seats="{{ max_seats }}" data-currency="{{ currency }}">
+            {% for row in seat_rows %}
+              <div class="seat-row">
+                <div class="seat-pair">
+                  {% for seat in row.left %}
+                    <button
+                      type="button"
+                      class="seat {% if seat.booked %}booked{% else %}available{% endif %}"
+                      data-seat="{{ seat.code }}"
+                      {% if seat.booked %}disabled title="Seat {{ seat.code }} is already booked"{% else %}title="Select seat {{ seat.code }}"{% endif %}>
+                      {{ seat.code }}
+                    </button>
+                  {% endfor %}
+                </div>
+
+                <div class="aisle-label">{{ row.row_num }}</div>
+
+                <div class="seat-pair">
+                  {% for seat in row.right %}
+                    <button
+                      type="button"
+                      class="seat {% if seat.booked %}booked{% else %}available{% endif %}"
+                      data-seat="{{ seat.code }}"
+                      {% if seat.booked %}disabled title="Seat {{ seat.code }} is already booked"{% else %}title="Select seat {{ seat.code }}"{% endif %}>
+                      {{ seat.code }}
+                    </button>
+                  {% endfor %}
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+        <p class="muted small mt-1">
+          Select up to {{ max_seats }} seats. Already reserved seats ({{ booked_count }}) are locked automatically.
+        </p>
+      </div>
+
+      <aside class="card checkout-card">
+        <h2>Trip Summary</h2>
+        <div class="summary-kv">
+          <div><span class="muted">Route</span><strong>{{ bus.origin }} → {{ bus.destination }}</strong></div>
+          <div><span class="muted">Departure</span><strong>{{ travel_date }} · {{ bus.departure }}</strong></div>
+          <div><span class="muted">Arrival</span><strong>{{ bus.arrival }} ({{ bus.duration }})</strong></div>
+          <div><span class="muted">Price / seat</span><strong>{{ currency }}{{ "{:,.0f}".format(bus.price) }}</strong></div>
+          <div><span class="muted">Selected seats</span><strong id="selected-seats-label">None</strong></div>
+        </div>
+
+        <div class="total-bar">
+          <span>Total Fare</span>
+          <strong id="total-fare-label">{{ currency }}0</strong>
+        </div>
+
+        <form action="{{ url_for('create_booking') }}" method="POST" class="stack-form" id="seat-booking-form">
+          <input type="hidden" name="item_id" value="{{ bus.id }}">
+          <input type="hidden" name="travel_date" value="{{ travel_date }}">
+          <input type="hidden" name="selected_seats" id="selected-seats-input" value="">
+
+          <div class="field">
+            <label for="passenger_name">Primary passenger name</label>
+            <input type="text" id="passenger_name" name="passenger_name" value="{{ current_user.name }}" required>
+          </div>
+
+          <div class="field">
+            <label for="contact_phone">Phone (optional)</label>
+            <input type="tel" id="contact_phone" name="contact_phone" placeholder="e.g. +91 98765 43210">
+          </div>
+
+          <p class="alert-hint" id="seat-warning" hidden></p>
+
+          <button type="submit" class="btn btn-primary btn-lg btn-block" id="confirm-seats-btn" disabled>
+            Confirm Booking
+          </button>
+          <p class="muted small text-center">An instant email confirmation alert will be sent via Amazon SNS.</p>
+        </form>
+      </aside>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/seats.js') }}"></script>
+{% endblock %}

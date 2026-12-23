@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Log in — TravelGo{% endblock %}
+
+{% block content %}
+<section class="auth-section">
+  <div class="card auth-card">
+    <div class="auth-header">
+      <h1>Welcome back</h1>
+      <p class="muted">Log in to pick seats, confirm bookings, and manage your trips.</p>
+    </div>
+
+    <form method="POST" action="{{ url_for('login') }}" class="stack-form">
+      <input type="hidden" name="next" value="{{ next_url }}">
+
+      <div class="field">
+        <label for="email">Email address</label>
+        <input type="email" id="email" name="email" placeholder="you@example.com" required autofocus>
+      </div>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" placeholder="Enter your password" required>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-lg btn-block">Log in</button>
+    </form>
+
+    <p class="auth-footer">
+      New to TravelGo? <a href="{{ url_for('register', next=next_url) }}">Create an account</a>
+    </p>
+  </div>
+</section>
+{% endblock %}

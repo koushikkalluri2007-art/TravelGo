@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}My Bookings — TravelGo{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <h1>My Bookings</h1>
+        <p class="muted">View booking summaries, track status, or cancel confirmed reservations.</p>
+      </div>
+      <a href="{{ url_for('index') }}" class="btn btn-primary btn-sm">+ New Booking</a>
+    </div>
+
+    <div class="stats-row">
+      <div class="card mini-stat">
+        <span class="muted small">Total Bookings</span>
+        <strong>{{ counts.all }}</strong>
+      </div>
+      <div class="card mini-stat">
+        <span class="muted small">Confirmed</span>
+        <strong class="text-success">{{ counts.confirmed }}</strong>
+      </div>
+      <div class="card mini-stat">
+        <span class="muted small">Cancelled</span>
+        <strong class="text-danger">{{ counts.cancelled }}</strong>
+      </div>
+    </div>
+
+    <div class="filter-pills mt-2 mb-2">
+      <a href="{{ url_for('history', status='All') }}" class="filter-pill {% if status_filter == 'All' %}active{% endif %}">All ({{ counts.all }})</a>
+      <a href="{{ url_for('history', status='Confirmed') }}" class="filter-pill {% if status_filter == 'Confirmed' %}active{% endif %}">Confirmed ({{ counts.confirmed }})</a>
+      <a href="{{ url_for('history', status='Cancelled') }}" class="filter-pill {% if status_filter == 'Cancelled' %}active{% endif %}">Cancelled ({{ counts.cancelled }})</a>
+    </div>
+
+    {% if not bookings %}
+      <div class="card empty-state">
+        <div class="empty-icon">🧳</div>
+        <h3>No bookings here yet</h3>
+        <p class="muted">Search buses, trains, flights, or hotels to plan your next trip.</p>
+        <a href="{{ url_for('index') }}" class="btn btn-primary btn-sm mt-1">Explore Travel Options</a>
+      </div>
+    {% else %}
+      <div class="result-list">
+        {% for booking in bookings %}
+          <article class="card history-card">
+            <div class="history-main">
+              <div class="result-title-row">
+                <span class="chip chip-mode">{{ booking.service_type|capitalize }}</span>
+                <span class="mono muted small">{{ booking.booking_id }}</span>
+                <span class="status-pill status-{{ booking.status|lower }}">{{ booking.status }}</span>
+              </div>
+              <h3 class="mt-half">{{ booking.title }}</h3>
+              <p class="muted">{{ booking.subtitle }}</p>
+              <p class="small muted mt-half">
+                Date: <strong>{{ booking.travel_date }}</strong>
+                {% if booking.check_out %} → {{ booking.check_out }}{% endif %}
+                {% if booking.seats %} · Seats: <strong>{{ booking.seats|join(', ') }}</strong>{% endif %}
+                · Guests: <strong>{{ booking.passengers }}</strong>
+              </p>
+            </div>
+
+            <div class="history-cta">
+              <div class="price">{{ currency }}{{ "{:,.0f}".format(booking.amount) }}</div>
+              <div class="history-actions">
+                <a href="{{ url_for('booking_summary', booking_id=booking.booking_id) }}" class="btn btn-outline btn-sm">Summary</a>
+                {% if booking.status == 'Confirmed' %}
+                  <form action="{{ url_for('cancel_booking', booking_id=booking.booking_id) }}" method="POST" class="inline-form" data-confirm-cancel="{{ booking.booking_id }}">
+                    <button type="submit" class="btn btn-danger-outline btn-sm">Cancel</button>
+                  </form>
+                {% endif %}
+              </div>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {% if not use_aws and local_alerts %}
+      <details class="card alerts-drawer mt-3">
+        <summary>
+          <strong>📬 Simulated Amazon SNS Email Alerts ({{ local_alerts|length }})</strong>
+          <span class="muted small">Inspect real-time payloads logged in Local Demo Mode</span>
+        </summary>
+        <div class="alerts-list">
+          {% for alert in local_alerts %}
+            <div class="alert-item">
+              <div class="alert-item-head">
+                <strong>{{ alert.subject }}</strong>
+                <span class="muted small">{{ alert.timestamp }}</span>
+              </div>
+              <pre>{{ alert.message }}</pre>
+            </div>
+          {% endfor %}
+        </div>
+      </details>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

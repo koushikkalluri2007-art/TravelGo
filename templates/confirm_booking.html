@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Confirm Booking — TravelGo{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container">
+    <a href="{{ url_for('search', mode=item.type, travel_date=travel_date) }}" class="back-link">← Back to results</a>
+
+    <div class="booking-layout">
+      <div class="card detail-panel">
+        <span class="tier-badge {% if item.type == 'hotel' %}tier-{{ item.category|lower }}{% else %}tier-default{% endif %}">
+          {% if item.type == 'hotel' %}{{ item.category }} Hotel{% else %}{{ item.type|capitalize }} · {{ item.travel_class }}{% endif %}
+        </span>
+        <h1 class="mt-1">{{ item.name if item.type == 'hotel' else item.operator }}</h1>
+
+        {% if item.type == 'hotel' %}
+          <p class="muted">{{ item.city }} · {{ item.neighborhood }} · ★ {{ item.rating }} ({{ item.stars }}-Star)</p>
+        {% else %}
+          <div class="route-timeline route-lg">
+            <div class="route-point">
+              <span class="time">{{ item.departure }}</span>
+              <span class="city">{{ item.origin }}</span>
+            </div>
+            <div class="route-line">
+              <span class="duration">{{ item.duration }}</span>
+              <div class="line-track"></div>
+            </div>
+            <div class="route-point">
+              <span class="time">{{ item.arrival }}</span>
+              <span class="city">{{ item.destination }}</span>
+            </div>
+          </div>
+        {% endif %}
+
+        <h3 class="mt-2">Included Amenities</h3>
+        <div class="chip-row mt-1">
+          {% for am in item.amenities %}
+            <span class="chip">{{ am }}</span>
+          {% endfor %}
+        </div>
+
+        <div class="info-callout mt-2">
+          <strong>Instant Notification:</strong> Confirming this booking saves it to
+          {% if use_aws %}<strong>Amazon DynamoDB</strong>{% else %}your local store (DynamoDB-compatible){% endif %}
+          and triggers a real-time confirmation email via
+          {% if use_aws %}<strong>Amazon SNS</strong>{% else %}the <strong>SNS alert simulator</strong>{% endif %}.
+        </div>
+      </div>
+
+      <aside class="card checkout-card">
+        <h2>Confirm &amp; Book</h2>
+        <div class="summary-kv">
+          {% if item.type == 'hotel' %}
+            <div><span class="muted">Check-in</span><strong>{{ travel_date }}</strong></div>
+            <div><span class="muted">Check-out</span><strong>{{ check_out }}</strong></div>
+            <div><span class="muted">Nights</span><strong>{{ nights }}</strong></div>
+            <div><span class="muted">Guests / Rooms</span><strong>{{ passengers }} guest(s) · {{ 1 if passengers <= 2 else 2 }} room(s)</strong></div>
+            <div><span class="muted">Rate / night</span><strong>{{ currency }}{{ "{:,.0f}".format(item.price) }}</strong></div>
+          {% else %}
+            <div><span class="muted">Travel Date</span><strong>{{ travel_date }}</strong></div>
+            <div><span class="muted">Passengers</span><strong>{{ passengers }}</strong></div>
+            <div><span class="muted">Fare / person</span><strong>{{ currency }}{{ "{:,.0f}".format(item.price) }}</strong></div>
+          {% endif %}
+        </div>
+
+        <div class="total-bar">
+          <span>Total Amount</span>
+          <strong>{{ currency }}{{ "{:,.0f}".format(total_amount) }}</strong>
+        </div>
+
+        <form action="{{ url_for('create_booking') }}" method="POST" class="stack-form">
+          <input type="hidden" name="item_id" value="{{ item.id }}">
+          <input type="hidden" name="travel_date" value="{{ travel_date }}">
+          <input type="hidden" name="check_out" value="{{ check_out }}">
+          <input type="hidden" name="passengers" value="{{ passengers }}">
+
+          <div class="field">
+            <label for="passenger_name">Primary traveller name</label>
+            <input type="text" id="passenger_name" name="passenger_name" value="{{ current_user.name }}" required>
+          </div>
+
+          <div class="field">
+            <label for="contact_phone">Phone (optional)</label>
+            <input type="tel" id="contact_phone" name="contact_phone" placeholder="e.g. +91 98765 43210">
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-lg btn-block">Confirm Booking</button>
+        </form>
+      </aside>
+    </div>
+  </div>
+</section>
+{% endblock %}
